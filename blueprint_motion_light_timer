@@ -1,0 +1,75 @@
+blueprint:
+  name: Motion Light Timer
+  description: Turn a light on / off based on motion
+  domain: automation
+  input:
+    motion_sensor:
+      name: Motion Sensor
+      description: Sensor will detect motion
+      selector:
+        entity:
+          domain: binary_sensor
+          device_class: motion
+    timer:
+      name: Timer
+      description: Independant timer object
+      selector:
+        entity:
+          domain: timer
+    timer_duration:
+      name: Timer Duration
+      description: Time light stays on after motion stops
+      selector:
+        duration:
+    target_light:
+      name: Target Light
+      description: Light to control
+      selector:
+        entity:
+          domain: light
+trigger:
+  - platform: state
+    entity_id: !input motion_sensor
+    to: 'on'
+    id: motion_on
+  - platform: state
+    entity_id: !input motion_sensor
+    to: 'off'
+    id: motion_off
+    from: 'on'
+  - platform: state
+    entity_id: !input timer
+    to: idle
+    id: timer_ends
+action:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: motion_on
+        sequence:
+          - service: light.turn_on
+            data: {}
+            target:
+              entity_id: !input target_light
+          - service: timer.pause
+            data: {}
+            target:
+              entity_id: !input timer
+      - conditions:
+          - condition: trigger
+            id: motion_off
+        sequence:
+          - service: timer.start
+            data:
+              duration: !input timer_duration
+            target:
+              entity_id: !input timer
+      - conditions:
+          - condition: trigger
+            id: timer_ends
+        sequence:
+          - service: light.turn_off
+            data: {}
+            target:
+              entity_id: !input target_light
+    default: []
